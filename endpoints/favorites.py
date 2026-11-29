@@ -60,9 +60,9 @@ class FavoritesResource(Resource):
         user_id = args['user_id']
         product_id = args['product_id']
 
-        # Encuentra y elimina el producto de favoritos
-        self.favorites = [favorite for favorite in self.favorites
-                          if not (favorite['user_id'] == user_id and favorite['product_id'] == product_id)]
-        self.db.save_favorites(self.favorites)
+        removed = self.db.remove_favorite(user_id, product_id)
+
+        if not removed:
+           return {'message': 'Favorite not found'}, 404
 
         return {'message': 'Product removed from favorites'}, 200
