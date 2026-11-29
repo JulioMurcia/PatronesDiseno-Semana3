@@ -3,7 +3,7 @@ import json
 from flask import request
 from utils.database_connection import DatabaseConnection
 from services.auth_service import AuthService
-
+from services.auth_decorator import require_authentication
 
 class ProductsResource(Resource):
     def __init__(self):
@@ -13,18 +13,11 @@ class ProductsResource(Resource):
 
         self.products = self.db.get_products()
         self.parser = reqparse.RequestParser()
-        
+    @require_authentication    
     def get(self, product_id=None):
         args = self.parser.parse_args()
-        token = request.headers.get('Authorization')
         category_filter = request.args.get('category')
       
-        auth_error = AuthService.authorization_error(
-            request.headers.get("Authorization")
-        )
-
-        if auth_error is not None:
-            return auth_error
         if category_filter:
             filtered_products = [p for p in self.products if p['category'].lower() == category_filter.lower()]
             return filtered_products 
@@ -37,13 +30,8 @@ class ProductsResource(Resource):
                 return {'message': 'Product not found'}, 404
               
         return self.products
-
+    @require_authentication
     def post(self):
-        auth_error = AuthService.authorization_error(
-            request.headers.get("Authorization")
-        )
-        if auth_error is not None:
-            return auth_error
         parser = reqparse.RequestParser()
         parser.add_argument('name', type=str, required=True, help='Name of the product')
         parser.add_argument('category', type=str, required=True, help='Category of the product')

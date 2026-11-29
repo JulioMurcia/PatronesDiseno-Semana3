@@ -1,8 +1,7 @@
 from flask_restful import Resource, reqparse
-import json
-from flask import request
+
+from services.auth_decorator import require_authentication
 from utils.database_connection import DatabaseConnection
-from services.auth_service import AuthService
 
 
 class FavoritesResource(Resource):
@@ -12,29 +11,15 @@ class FavoritesResource(Resource):
 
         self.favorites = self.db.get_favorites()
 
+    @require_authentication
     def get(self):
-        token = request.headers.get('Authorization')
-        
-        auth_error = AuthService.authorization_error(
-            request.headers.get("Authorization")
-        )
-
-        if auth_error is not None:
-            return auth_error
-
         return self.db.get_favorites(), 200
 
+    @require_authentication
     def post(self):
         parser = reqparse.RequestParser()
         parser.add_argument('user_id', type=int, required=True, help='User ID')
         parser.add_argument('product_id', type=int, required=True, help='Product ID')
-        auth_error = AuthService.authorization_error(
-            request.headers.get("Authorization")
-        )
-
-        if auth_error is not None:
-            return auth_error
-
         args = parser.parse_args()
         new_favorite = {
             'user_id': args['user_id'],
@@ -44,14 +29,8 @@ class FavoritesResource(Resource):
         self.db.add_favorite(new_favorite)
         return {'message': 'Product added to favorites', 'favorite': new_favorite}, 201
 
+    @require_authentication
     def delete(self):
-        auth_error = AuthService.authorization_error(
-            request.headers.get("Authorization")
-        )
-
-        if auth_error is not None:
-            return auth_error
-
         parser = reqparse.RequestParser()
         parser.add_argument('user_id', type=int, required=True, help='User ID')
         parser.add_argument('product_id', type=int, required=True, help='Product ID')

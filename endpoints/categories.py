@@ -1,8 +1,7 @@
-from flask import Flask, request
-from flask_restful import Resource, Api, reqparse
-import json
+from flask_restful import Resource, reqparse
+
+from services.auth_decorator import require_authentication
 from utils.database_connection import DatabaseConnection
-from services.auth_service import AuthService
 
 class CategoriesResource(Resource):
     def __init__(self):
@@ -13,15 +12,8 @@ class CategoriesResource(Resource):
         self.categories_data = self.db.get_categories()
         self.parser = reqparse.RequestParser()
 
+    @require_authentication
     def get(self, category_id=None):
-        token = request.headers.get('Authorization')
-        auth_error = AuthService.authorization_error(
-            request.headers.get("Authorization")
-        )
-
-        if auth_error is not None:
-            return auth_error
-
         if category_id is not None:
             category = next((p for p in self.categories_data if p['id'] == category_id), None)
             if category is not None:
@@ -31,14 +23,8 @@ class CategoriesResource(Resource):
          
         return self.categories_data 
 
+    @require_authentication
     def post(self):
-        token = request.headers.get('Authorization')
-        auth_error = AuthService.authorization_error(
-            request.headers.get("Authorization")
-        )
-
-        if auth_error is not None:
-            return auth_error
         self.parser.add_argument('name', type=str, required=True, help='Name of the category')
  
         args = self.parser.parse_args()
@@ -62,15 +48,8 @@ class CategoriesResource(Resource):
         return {'message': 'Category added successfully'}, 201
 
     
+    @require_authentication
     def delete(self):
-        # Validar autenticación
-        auth_error = AuthService.authorization_error(
-            request.headers.get("Authorization")
-        )
-
-        if auth_error is not None:
-            return auth_error
-
         # Obtener el nombre de la categoría
         self.parser.add_argument(
             'name',
