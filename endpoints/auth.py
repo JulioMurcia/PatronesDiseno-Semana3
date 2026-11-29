@@ -1,16 +1,20 @@
-from flask import Blueprint, request
-from flask_restful import Resource, Api
+
+from flask import request
+from flask_restful import Resource
+from services.auth_service import AuthService
+
 
 class AuthenticationResource(Resource):
+
     def post(self):
-        username = request.json.get('username')
-        password = request.json.get('password')
+        datos = request.get_json(silent=True) or {}
 
-        if username == 'student' and password == 'desingp':
-            token = 'abcd12345'
-            return {'token': token}, 200
-        else:
-            return {'message': 'unauthorized'}, 401
+        token = AuthService.authenticate(
+            datos.get("username"),
+            datos.get("password")
+        )
 
+        if token is None:
+            return {"message": "unauthorized"}, 401
 
-
+        return {"token": token}, 200

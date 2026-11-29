@@ -2,9 +2,7 @@ from flask import Flask, request
 from flask_restful import Resource, Api, reqparse
 import json
 from utils.database_connection import DatabaseConnection
-
-def is_valid_token(token):
-    return token == 'abcd1234'
+from services.auth_service import AuthService
 
 class CategoriesResource(Resource):
     def __init__(self):
@@ -17,10 +15,12 @@ class CategoriesResource(Resource):
 
     def get(self, category_id=None):
         token = request.headers.get('Authorization')
-        if not token:
-            return { 'message': 'Unauthorized acces token not found'}, 401
-        if not is_valid_token(token):
-           return { 'message': 'Unauthorized invalid token'}, 401
+        auth_error = AuthService.authorization_error(
+            request.headers.get("Authorization")
+        )
+
+        if auth_error is not None:
+            return auth_error
 
         if category_id is not None:
             category = next((p for p in self.categories_data if p['id'] == category_id), None)
@@ -33,11 +33,12 @@ class CategoriesResource(Resource):
 
     def post(self):
         token = request.headers.get('Authorization')
-        if not token:
-            return { 'message': 'Unauthorized acces token not found'}, 401
-        if not is_valid_token(token):
-           return { 'message': 'Unauthorized invalid token'}, 401
+        auth_error = AuthService.authorization_error(
+            request.headers.get("Authorization")
+        )
 
+        if auth_error is not None:
+            return auth_error
         self.parser.add_argument('name', type=str, required=True, help='Name of the category')
  
         args = self.parser.parse_args()
@@ -63,12 +64,12 @@ class CategoriesResource(Resource):
         return {'message': 'Category added successfully'}, 201
 
     def delete(self):
-        token = request.headers.get('Authorization')
-        if not token:
-            return { 'message': 'Unauthorized acces token not found'}, 401
-        if not is_valid_token(token):
-           return { 'message': 'Unauthorized invalid token'}, 401
+        auth_error = AuthService.authorization_error(
+            request.headers.get("Authorization")
+        )
 
+        if auth_error is not None:
+            return auth_error
         args = self.parser.parse_args()
         self.parser.add_argument('name', type=str, required=True, help='Name of the category')
         args = self.parser.parse_args()

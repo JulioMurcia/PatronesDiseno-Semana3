@@ -2,9 +2,7 @@ from flask_restful import Resource, reqparse
 import json
 from flask import request
 from utils.database_connection import DatabaseConnection
-
-def is_valid_token(token):
-    return token == 'abcd1234'
+from services.auth_service import AuthService
 
 
 class FavoritesResource(Resource):
@@ -17,25 +15,25 @@ class FavoritesResource(Resource):
     def get(self):
         token = request.headers.get('Authorization')
         
-        if not token:
-            return {'message': 'Unauthorized access token not found'}, 401
+        auth_error = AuthService.authorization_error(
+            request.headers.get("Authorization")
+        )
 
-        if not is_valid_token(token):
-            return {'message': 'Unauthorized invalid token'}, 401
+        if auth_error is not None:
+            return auth_error
 
         return self.db.get_favorites(), 200
 
     def post(self):
-        token = request.headers.get('Authorization')
         parser = reqparse.RequestParser()
         parser.add_argument('user_id', type=int, required=True, help='User ID')
         parser.add_argument('product_id', type=int, required=True, help='Product ID')
-        if not token:
-            return { 'message': 'Unauthorized acces token not found'}, 401
+        auth_error = AuthService.authorization_error(
+            request.headers.get("Authorization")
+        )
 
-        if not is_valid_token(token):
-           return { 'message': 'Unauthorized invalid token'}, 401
-
+        if auth_error is not None:
+            return auth_error
 
         args = parser.parse_args()
         new_favorite = {
@@ -48,12 +46,12 @@ class FavoritesResource(Resource):
         return {'message': 'Product added to favorites', 'favorite': new_favorite}, 201
 
     def delete(self):
-        token = request.headers.get('Authorization')
-        if not token:
-            return { 'message': 'Unauthorized acces token not found'}, 401
+        auth_error = AuthService.authorization_error(
+            request.headers.get("Authorization")
+        )
 
-        if not is_valid_token(token):
-           return { 'message': 'Unauthorized invalid token'}, 401
+        if auth_error is not None:
+            return auth_error
 
         parser = reqparse.RequestParser()
         parser.add_argument('user_id', type=int, required=True, help='User ID')

@@ -2,9 +2,8 @@ from flask_restful import Resource, reqparse
 import json
 from flask import request
 from utils.database_connection import DatabaseConnection
+from services.auth_service import AuthService
 
-def is_valid_token(token):
-    return token == 'abcd1234'
 
 class ProductsResource(Resource):
     def __init__(self):
@@ -20,12 +19,12 @@ class ProductsResource(Resource):
         token = request.headers.get('Authorization')
         category_filter = request.args.get('category')
       
-        if not token:
-            return { 'message': 'Unauthorized acces token not found'}, 401
+        auth_error = AuthService.authorization_error(
+            request.headers.get("Authorization")
+        )
 
-        if not is_valid_token(token):
-           return { 'message': 'Unauthorized invalid token'}, 401
-
+        if auth_error is not None:
+            return auth_error
         if category_filter:
             filtered_products = [p for p in self.products if p['category'].lower() == category_filter.lower()]
             return filtered_products 
@@ -40,7 +39,11 @@ class ProductsResource(Resource):
         return self.products
 
     def post(self):
-        token = request.headers.get('Authorization')
+        auth_error = AuthService.authorization_error(
+            request.headers.get("Authorization")
+        )
+        if auth_error is not None:
+            return auth_error
         parser = reqparse.RequestParser()
         parser.add_argument('name', type=str, required=True, help='Name of the product')
         parser.add_argument('category', type=str, required=True, help='Category of the product')
