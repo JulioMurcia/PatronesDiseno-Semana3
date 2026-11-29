@@ -7,7 +7,7 @@ from services.auth_service import AuthService
 
 class FavoritesResource(Resource):
     def __init__(self):
-        self.db = DatabaseConnection('favorites.json')
+        self.db = DatabaseConnection('db.json')
         self.db.connect()
 
         self.favorites = self.db.get_favorites()
@@ -41,7 +41,6 @@ class FavoritesResource(Resource):
             'product_id': args['product_id']
         }
 
-        self.favorites.append(new_favorite)
         self.db.add_favorite(new_favorite)
         return {'message': 'Product added to favorites', 'favorite': new_favorite}, 201
 
