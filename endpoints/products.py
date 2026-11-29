@@ -56,8 +56,6 @@ class ProductsResource(Resource):
             'category': args['category'],
             'price': args['price']
         }
-
-        self.products.append(new_product)
         self.db.add_product(new_product)
         return {'mensaje': 'Product added', 'product': new_product}, 201
 
