@@ -48,7 +48,7 @@ class CategoriesResource(Resource):
             return {'message': 'Category name is required'}, 400
 
         categories = self.categories_data
-        if new_category_name in categories:
+        if any(c.get('name') == new_category_name for c in categories):
             return {'message': 'Category already exists'}, 400
 
         new_category = {
@@ -56,9 +56,7 @@ class CategoriesResource(Resource):
                 'name': new_category_name
         }
 
-        categories.append(new_category)
         self.categories_data = categories
-        
         self.db.add_category(new_category)
 
         return {'message': 'Category added successfully'}, 201
