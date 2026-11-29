@@ -61,29 +61,40 @@ class CategoriesResource(Resource):
 
         return {'message': 'Category added successfully'}, 201
 
+    
     def delete(self):
+        # Validar autenticación
         auth_error = AuthService.authorization_error(
             request.headers.get("Authorization")
         )
 
         if auth_error is not None:
             return auth_error
-        args = self.parser.parse_args()
-        self.parser.add_argument('name', type=str, required=True, help='Name of the category')
+
+        # Obtener el nombre de la categoría
+        self.parser.add_argument(
+            'name',
+            type=str,
+            required=True,
+            help='Name of the category'
+        )
+
         args = self.parser.parse_args()
         category_name = args['name']
- 
-        if not category_name:
+
+        if not category_name or not category_name.strip():
             return {'message': 'Category name is required'}, 400
 
-        category_to_remove = next((cat for cat in self.categories_data if cat["name"] == category_name), None)
+        # Verificar que la categoría exista
+        category_exists = any(
+            cat['name'] == category_name
+            for cat in self.categories_data
+        )
 
-        if category_to_remove is None:
+        if not category_exists:
             return {'message': 'Category not found'}, 404
-        else:
-            categories = [cat for cat in self.categories_data if cat["name"] != category_to_remove]
-            self.categories_data = categories
-            self.db.remove_category(category_name)
 
-            return {'message': 'Category removed successfully'}, 200
+        # Delegar la eliminación al repositorio
+        self.db.remove_category(category_name)
 
+        return {'message': 'Category removed successfully'}, 200
