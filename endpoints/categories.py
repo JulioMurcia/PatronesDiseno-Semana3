@@ -1,90 +1,46 @@
-from flask import Flask, request
-from flask_restful import Resource, Api, reqparse
-import json
-from utils.database_connection import DatabaseConnection
+from flask_restful import Resource, reqparse
 
-def is_valid_token(token):
-    return token == 'abcd1234'
+from services.auth_decorator import require_authentication
+from services.catalog_facade import CategoryResult
+
 
 class CategoriesResource(Resource):
-    def __init__(self):
-
-        self.db = DatabaseConnection('db.json')
-        self.db.connect()
-
-        self.categories_data = self.db.get_categories()
+    def __init__(self, catalog_factory):
+        self.catalog = catalog_factory()
         self.parser = reqparse.RequestParser()
 
+    @require_authentication
     def get(self, category_id=None):
-        token = request.headers.get('Authorization')
-        if not token:
-            return { 'message': 'Unauthorized acces token not found'}, 401
-        if not is_valid_token(token):
-           return { 'message': 'Unauthorized invalid token'}, 401
+        result = self.catalog.find_categories(category_id)
+        if result is None:
+            return {'message': 'Category not found'}, 404
+        return result
 
-        if category_id is not None:
-            category = next((p for p in self.categories_data if p['id'] == category_id), None)
-            if category is not None:
-                return category
-            else:
-                return {'message': 'Category not found'}, 404
-         
-        return self.categories_data 
-
+    @require_authentication
     def post(self):
-        token = request.headers.get('Authorization')
-        if not token:
-            return { 'message': 'Unauthorized acces token not found'}, 401
-        if not is_valid_token(token):
-           return { 'message': 'Unauthorized invalid token'}, 401
-
         self.parser.add_argument('name', type=str, required=True, help='Name of the category')
- 
         args = self.parser.parse_args()
-        print("*****",args)
-        new_category_name = args['name']
-        if not new_category_name:
+        result = self.catalog.create_category(args['name'])
+        if result is CategoryResult.INVALID_NAME:
             return {'message': 'Category name is required'}, 400
-
-        categories = self.categories_data
-        if new_category_name in categories:
+        if result is CategoryResult.ALREADY_EXISTS:
             return {'message': 'Category already exists'}, 400
-
-        new_category = {
-                'id': len(self.categories_data) + 1,
-                'name': new_category_name
-        }
-
-        categories.append(new_category)
-        self.categories_data = categories
-        
-        self.db.add_category(new_category)
 
         return {'message': 'Category added successfully'}, 201
 
+    @require_authentication
     def delete(self):
-        token = request.headers.get('Authorization')
-        if not token:
-            return { 'message': 'Unauthorized acces token not found'}, 401
-        if not is_valid_token(token):
-           return { 'message': 'Unauthorized invalid token'}, 401
-
+        self.parser.add_argument(
+            'name',
+            type=str,
+            required=True,
+            help='Name of the category'
+        )
         args = self.parser.parse_args()
-        self.parser.add_argument('name', type=str, required=True, help='Name of the category')
-        args = self.parser.parse_args()
-        category_name = args['name']
- 
-        if not category_name:
+        result = self.catalog.delete_category(args['name'])
+        if result is CategoryResult.INVALID_NAME:
             return {'message': 'Category name is required'}, 400
-
-        category_to_remove = next((cat for cat in self.categories_data if cat["name"] == category_name), None)
-
-        if category_to_remove is None:
+        if result is CategoryResult.NOT_FOUND:
             return {'message': 'Category not found'}, 404
-        else:
-            categories = [cat for cat in self.categories_data if cat["name"] != category_to_remove]
-            self.categories_data = categories
-            self.db.remove_category(category_name)
 
-            return {'message': 'Category removed successfully'}, 200
-
+        return {'message': 'Category removed successfully'}, 200
